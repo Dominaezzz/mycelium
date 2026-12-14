@@ -188,6 +188,31 @@ impl<'list, T: Linked<Links<T>> + ?Sized> CursorMut<'list, T> {
         self.core.current()
     }
 
+    /// Returns a pointer to the element that the cursor is currently pointing at.
+    ///
+    /// This returns `None` if the cursor is currently pointing to the
+    /// null element.
+    ///
+    /// Unlike [`current`](Self::current), this does not create a reference to
+    /// the element. This allows nodes with a common header to be cast back to
+    /// their original types. See [`List::iter_raw`] for more details.
+    ///
+    /// ## Safety
+    ///
+    /// The element still belongs to the list. You must not move or free it, or
+    /// modify its links, through the returned pointer while it is in the list.
+    ///
+    /// The pointer can outlive the cursor, so it is up to you to ensure that
+    /// the element has not been freed before dereferencing it. Removing the
+    /// element may invalidate the pointer, depending on its
+    /// [`Handle`](crate::Linked::Handle) implementation.
+    ///
+    /// Accesses through the pointer must not conflict with references to the
+    /// same data.
+    pub fn current_raw(&self) -> Option<NonNull<T>> {
+        self.core.curr
+    }
+
     /// Mutably borrows the element that the cursor is currently pointing at.
     ///
     /// This returns `None` if the cursor is currently pointing to the
@@ -208,6 +233,19 @@ impl<'list, T: Linked<Links<T>> + ?Sized> CursorMut<'list, T> {
         self.core.peek_next()
     }
 
+    /// Returns a pointer to the next element after the cursor's current position in
+    /// the list.
+    ///
+    /// If the cursor is pointing to the null element, this returns the first
+    /// element in the [`List`]. If the cursor is pointing to the last element
+    /// in the [`List`], this returns `None`.
+    ///
+    /// This does not create a reference to the element. See
+    /// [`current_raw`](Self::current_raw) for details on using the returned pointer.
+    pub fn peek_next_raw(&self) -> Option<NonNull<T>> {
+        self.core.next_link()
+    }
+
     /// Borrows the previous element before the cursor's current position in the
     /// list.
     ///
@@ -219,6 +257,19 @@ impl<'list, T: Linked<Links<T>> + ?Sized> CursorMut<'list, T> {
     // "move_prev"...
     pub fn peek_prev(&self) -> Option<Pin<&T>> {
         self.core.peek_prev()
+    }
+
+    /// Returns a pointer to the previous element before the cursor's current
+    /// position in the list.
+    ///
+    /// If the cursor is pointing to the null element, this returns the last
+    /// element in the [`List`]. If the cursor is pointing to the first element
+    /// in the [`List`], this returns `None`.
+    ///
+    /// This does not create a reference to the element. See
+    /// [`current_raw`](Self::current_raw) for details on using the returned pointer.
+    pub fn peek_prev_raw(&self) -> Option<NonNull<T>> {
+        self.core.prev_link()
     }
 
     /// Mutably borrows the next element after the cursor's current position in
@@ -529,6 +580,31 @@ impl<'list, T: Linked<Links<T>> + ?Sized> Cursor<'list, T> {
         self.core.current()
     }
 
+    /// Returns a pointer to the element that the cursor is currently pointing at.
+    ///
+    /// This returns `None` if the cursor is currently pointing to the
+    /// null element.
+    ///
+    /// Unlike [`current`](Self::current), this does not create a reference to
+    /// the element. This allows nodes with a common header to be cast back to
+    /// their original types. See [`List::iter_raw`] for more details.
+    ///
+    /// ## Safety
+    ///
+    /// The element still belongs to the list. You must not move or free it, or
+    /// modify its links, through the returned pointer while it is in the list.
+    ///
+    /// The pointer can outlive the cursor, so it is up to you to ensure that
+    /// the element has not been freed before dereferencing it. Removing the
+    /// element may invalidate the pointer, depending on its
+    /// [`Handle`](crate::Linked::Handle) implementation.
+    ///
+    /// Accesses through the pointer must not conflict with references to the
+    /// same data.
+    pub fn current_raw(&self) -> Option<NonNull<T>> {
+        self.core.curr
+    }
+
     /// Borrows the next element after the cursor's current position in the
     /// list.
     ///
@@ -537,6 +613,19 @@ impl<'list, T: Linked<Links<T>> + ?Sized> Cursor<'list, T> {
     /// in the [`List`], this returns `None`.
     pub fn peek_next(&self) -> Option<Pin<&T>> {
         self.core.peek_next()
+    }
+
+    /// Returns a pointer to the next element after the cursor's current position in
+    /// the list.
+    ///
+    /// If the cursor is pointing to the null element, this returns the first
+    /// element in the [`List`]. If the cursor is pointing to the last element
+    /// in the [`List`], this returns `None`.
+    ///
+    /// This does not create a reference to the element. See
+    /// [`current_raw`](Self::current_raw) for details on using the returned pointer.
+    pub fn peek_next_raw(&self) -> Option<NonNull<T>> {
+        self.core.next_link()
     }
 
     /// Borrows the previous element before the cursor's current position in the
@@ -550,6 +639,19 @@ impl<'list, T: Linked<Links<T>> + ?Sized> Cursor<'list, T> {
     // "move_prev"...
     pub fn peek_prev(&self) -> Option<Pin<&T>> {
         self.core.peek_prev()
+    }
+
+    /// Returns a pointer to the previous element before the cursor's current
+    /// position in the list.
+    ///
+    /// If the cursor is pointing to the null element, this returns the last
+    /// element in the [`List`]. If the cursor is pointing to the first element
+    /// in the [`List`], this returns `None`.
+    ///
+    /// This does not create a reference to the element. See
+    /// [`current_raw`](Self::current_raw) for details on using the returned pointer.
+    pub fn peek_prev_raw(&self) -> Option<NonNull<T>> {
+        self.core.prev_link()
     }
 
     /// Returns the length of the [`List`] this cursor points to.

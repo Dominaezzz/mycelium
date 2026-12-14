@@ -129,3 +129,67 @@ fn smoke() {
 
     drop(list);
 }
+
+#[test]
+fn cursor_raw() {
+    let mut list = List::<OwnedEntryHeader>::new();
+    for item in [1i32, 2, 3] {
+        list.push_back(owned_entry(item).into());
+    }
+
+    let mut cursor = list.cursor_front();
+    cursor.move_next();
+    let current = cursor.current_raw().unwrap().cast::<OwnedEntryNode<i32>>();
+    let next = cursor
+        .peek_next_raw()
+        .unwrap()
+        .cast::<OwnedEntryNode<i32>>();
+    let prev = cursor
+        .peek_prev_raw()
+        .unwrap()
+        .cast::<OwnedEntryNode<i32>>();
+
+    // Each header belongs to an OwnedEntryNode<i32> whose allocation is owned
+    // by the list. Reading the payload checks provenance beyond the header.
+    unsafe {
+        assert_eq!(current.as_ref().item, 2);
+        assert_eq!(next.as_ref().item, 3);
+        assert_eq!(prev.as_ref().item, 1);
+    }
+}
+
+#[test]
+fn cursor_mut_raw() {
+    let mut list = List::<OwnedEntryHeader>::new();
+    for item in [1i32, 2, 3] {
+        list.push_back(owned_entry(item).into());
+    }
+
+    let mut cursor = list.cursor_front_mut();
+    cursor.move_next();
+    let current = cursor.current_raw().unwrap().cast::<OwnedEntryNode<i32>>();
+    let next = cursor
+        .peek_next_raw()
+        .unwrap()
+        .cast::<OwnedEntryNode<i32>>();
+    let prev = cursor
+        .peek_prev_raw()
+        .unwrap()
+        .cast::<OwnedEntryNode<i32>>();
+
+    // These pointers came from owned_entry<i32>. No references to the payloads
+    // exist, and writing their unpinned fields leaves the headers untouched.
+    unsafe {
+        (*current.as_ptr()).item = 20;
+        (*next.as_ptr()).item = 30;
+        (*prev.as_ptr()).item = 10;
+        assert_eq!(current.as_ref().item, 20);
+        assert_eq!(next.as_ref().item, 30);
+        assert_eq!(prev.as_ref().item, 10);
+    }
+
+    let removed = cursor.remove_current().unwrap();
+    // NodeRef retains the allocation without creating a new reference to it.
+    assert_eq!(unsafe { current.as_ref().item }, 20);
+    drop(removed);
+}

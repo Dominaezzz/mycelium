@@ -1,5 +1,69 @@
 use super::*;
 
+#[test]
+fn raw_cursors() {
+    for len in [0, 1, 3] {
+        let entries: Vec<_> = (0..len).map(entry).collect();
+        let pointers: Vec<_> = entries.iter().map(ptr).collect();
+        let mut list = list_from_iter(&entries);
+        for backwards in [false, true] {
+            let mut positions: Vec<_> = (0..pointers.len()).map(Some).collect();
+            if backwards {
+                positions.reverse();
+            }
+            positions.push(None);
+            let mut cursor = if backwards {
+                list.cursor_back_mut()
+            } else {
+                list.cursor_front_mut()
+            };
+
+            for index in positions {
+                let expected = match index {
+                    Some(i) => [
+                        Some(pointers[i]),
+                        pointers.get(i + 1).copied(),
+                        i.checked_sub(1).map(|prev| pointers[prev]),
+                    ],
+                    None => [None, pointers.first().copied(), pointers.last().copied()],
+                };
+                let shared = cursor.as_cursor();
+                assert_eq!(
+                    [
+                        shared.current_raw(),
+                        shared.peek_next_raw(),
+                        shared.peek_prev_raw()
+                    ],
+                    expected
+                );
+                assert_eq!(
+                    [
+                        cursor.current_raw(),
+                        cursor.peek_next_raw(),
+                        cursor.peek_prev_raw()
+                    ],
+                    expected
+                );
+                assert_eq!(cursor.index(), index);
+
+                if backwards {
+                    cursor.move_prev();
+                } else {
+                    cursor.move_next();
+                }
+            }
+            assert_eq!(
+                cursor.current_raw(),
+                if backwards {
+                    pointers.last().copied()
+                } else {
+                    pointers.first().copied()
+                }
+            );
+        }
+    }
+}
+
 /// Based on this test from the standard library's `linked_list::Cursor`
 /// interface:
 /// https://github.com/rust-lang/rust/blob/ec21d7ea3ca8e96863f175fbd4a6bfee79529d6c/library/alloc/src/collections/linked_list/tests.rs#L564-L655
